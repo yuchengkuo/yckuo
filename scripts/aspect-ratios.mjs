@@ -162,7 +162,9 @@ export function aspectRatios() {
       'astro:server:setup': ({ server }) => {
         const root = contentRoot() + path.sep
         const onFile = (file) => {
-          if (file.startsWith(root) && file.endsWith('.mdoc')) refresh()
+          if (!file.startsWith(root) || !file.endsWith('.mdoc')) return
+          /* A half-typed edit can throw; unhandled, that kills the process. */
+          refresh().catch((err) => logger.error(err.message))
         }
         server.watcher.on('add', onFile)
         server.watcher.on('change', onFile)

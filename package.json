@@ -15,7 +15,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && node scripts/port-guard.mjs",
+    "build": "pnpm selftest && astro build && node scripts/port-guard.mjs",
     "guard": "node scripts/port-guard.mjs",
     "preview": "astro preview",
     "format": "prettier --write . '!content/**'",
