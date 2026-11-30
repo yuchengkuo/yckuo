@@ -1,12 +1,11 @@
 /*
  * The PDF lives in the private `content/` submodule, not `public/`: this repo is public, and
  * every committed version of the resume (phone number included) would stay in its history.
- * The file is copied in by hand with `pnpm resume` and never built here; the source of truth
- * is the separate resume project.
+ * It is built in the separate resume project and copied in with `pnpm resume`.
  *
- * `process.cwd()`: the build runs this file from a bundle elsewhere, so `import.meta.url` is
- * wrong. A missing file fails the build. Response headers are set in `vercel.json`; the ones
- * here only cover `pnpm dev` and `pnpm preview`.
+ * `process.cwd()`, not `import.meta.url`: the build runs this file from a bundle elsewhere.
+ * The build emits a static file, so these headers reach only `pnpm dev`; production's are in
+ * `vercel.json`.
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'

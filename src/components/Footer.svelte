@@ -29,7 +29,7 @@
     {/each}
 
     <li class="my-8">
-      <a href="/resume">Resume</a>
+      <a href="/resume.pdf">Resume</a>
       <span class="text-tertiary font-mono text-xs">[.pdf]</span>
     </li>
   </ul>
