@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Development Commands
 
 - `pnpm dev` — Astro dev server
-- `pnpm build` — `astro build && node scripts/port-guard.mjs` (the build gate; see below)
+- `pnpm build` — `pnpm selftest && astro build && node scripts/port-guard.mjs` (the build gate; see below)
 - `pnpm guard` — the gate alone, against an existing `dist/`. `--strict` promotes census drift and
   skipped rungs to errors
 - `pnpm preview` — serve the built `dist/`

@@ -6,10 +6,16 @@
   "outputDirectory": "dist",
   "redirects": [
     { "source": "/work", "destination": "/#work", "statusCode": 307 },
+    { "source": "/resume", "destination": "/resume.pdf", "statusCode": 307 }
+  ],
+  "headers": [
     {
-      "source": "/resume",
-      "destination": "https://drive.google.com/file/d/1p6Jcg1tic0ko-h1QEgvMb9cUSpnDXeim",
-      "statusCode": 307
+      "source": "/resume.pdf",
+      "headers": [
+        { "key": "Content-Type", "value": "application/pdf" },
+        { "key": "Content-Disposition", "value": "inline; filename=\"YuCheng-Kuo-Resume.pdf\"" },
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+      ]
     }
   ]
 }

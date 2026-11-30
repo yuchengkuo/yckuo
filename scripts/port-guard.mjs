@@ -582,13 +582,13 @@ await check('A9', 'every declared collection base resolves', () => {
   const mdoc = globs.filter((g) => g.pattern.endsWith('.mdoc'))
   const bases = [...new Set(globs.map((g) => g.base))]
 
-  const present = mdoc.filter((g) => fs.existsSync(path.resolve(ROOT, g.base)))
-  if (present.length === 0)
+  if (!mdoc.some((g) => fs.existsSync(path.resolve(ROOT, g.base))))
     return skip(
       `no collection base exists (${bases.join(', ')}) — run \`git submodule update --init\``
     )
 
-  const empty = present.filter((g) => {
+  /* Every glob, missing bases included: `walk()` returns nothing for one. */
+  const empty = globs.filter((g) => {
     const dir = path.resolve(ROOT, g.base)
     const matches = globMatcher(g.pattern)
     return !walk(dir).some((abs) => matches(path.relative(dir, abs)))
