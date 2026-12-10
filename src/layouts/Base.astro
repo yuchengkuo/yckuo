@@ -146,7 +146,8 @@ const { navigation, contact } = await getNavigation()
 
     {
       /*
-      Self-hosted Umami. `data-domains` keeps localhost and preview deploys out of the stats.
+      Self-hosted Umami. `data-domains` keeps localhost and preview deploys out of the stats. It
+      matches `location.hostname` exactly, and the apex redirects to www, so www must be listed.
       A plain deferred script in <head>, never an island, so A10 is unaffected. Pages are full
       navigations (no client router), so the default pageview tracking needs no hook.
     */
@@ -156,7 +157,7 @@ const { navigation, contact } = await getNavigation()
       defer
       src="https://stats.yuchengkuo.com/script.js"
       data-website-id="aab3345d-14cd-425d-b816-f4a8be47cbe2"
-      data-domains="yuchengkuo.com"
+      data-domains="www.yuchengkuo.com,yuchengkuo.com"
       data-do-not-track="true"></script>
   </head>
   <body>
