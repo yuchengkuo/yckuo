@@ -1,21 +1,16 @@
 <script lang="ts">
-  import Time from '$lib/view/Current/Time.svelte'
-  import Year from '$lib/view/Current/Year.svelte'
-  import { scramble } from '$lib/action/scramble/scramble.svelte'
-  import { glitch } from '$lib/action/scramble/param'
+  import { onMount } from 'svelte'
+  import { scramble } from '$lib/scramble'
+  import { formatDate } from '$lib/util'
   import type { NavLink } from '$lib/navigation'
 
   let { navigation, contact }: { navigation: NavLink[]; contact: NavLink[] } = $props()
 
-  let footerName: HTMLSpanElement | null = $state(null)
+  const time = () => formatDate(Date.now(), { timeStyle: 'medium', hour12: false })
+  let now = $state(time())
 
-  $effect(() => {
-    const timer = setInterval(() => {
-      setTimeout(() => {
-        footerName?.scramble?.()
-      }, Math.random() * 3000)
-    }, 3000)
-
+  onMount(() => {
+    const timer = setInterval(() => (now = time()), 1000)
     return () => clearInterval(timer)
   })
 </script>
@@ -46,18 +41,13 @@
   <div class="span-full">
     <p class="font-medium">
       <span class="i-custom-logo size-3 align--2%" role="presentation"></span>
-      <span
-        bind:this={footerName}
-        use:scramble={{
-          text: 'YuCheng Kuo',
-          step: 'YuCheng Kuo'.length,
-          ...glitch
-        }}>YuCheng Kuo</span
-      >
+      <span use:scramble>YuCheng Kuo</span>
     </p>
     <div class="flex justify-between font-mono text-xs mt-1">
-      <p class="text-tertiary">©<Year /> v5</p>
-      <p class="text-right">GMT+8 <Time /></p>
+      <p class="text-tertiary">©{formatDate(Date.now(), { year: 'numeric' })} v5</p>
+      <p class="text-right">
+        GMT+8 <time class="lining-nums tabular-nums text-secondary" datetime={now}>{now}</time>
+      </p>
     </div>
   </div>
 </footer>

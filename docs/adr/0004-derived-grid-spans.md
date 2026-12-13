@@ -26,12 +26,12 @@ inset — as a subgrid, with `align-items: start`.
 
 Each image's span is a pure function of **its own** aspect ratio:
 
-| ratio | span (of 8) |
-| --- | --- |
-| ≥ 0.8 | 4 |
-| 0.5 – 0.8 | 3 |
-| 0.25 – 0.5 | 2 |
-| < 0.25 | 1 |
+| ratio      | span (of 8) |
+| ---------- | ----------- |
+| ≥ 0.8      | 4           |
+| 0.5 – 0.8  | 3           |
+| 0.25 – 0.5 | 2           |
+| < 0.25     | 1           |
 
 `Img.astro` resolves the ratio already, so it emits `data-span="N"` on the figure and `Grid`'s
 stylesheet matches on it. Any `.span-*`, `.start-*` or `.end-*` annotation on an image suppresses
@@ -81,10 +81,10 @@ dropping the tallest row from 8.3 to 6.2.
   Both invariants survive because the derived span depends on one image, so it resolves in
   `Img.astro` — already downstream of the gate's imports and already the one place a ratio is looked
   up.
-- **A new rung pairs `Img.astro`'s table with `Grid`'s stylesheet.** They are two lists of span
+- **A new build check pairs `Img.astro`'s table with `Grid`'s stylesheet.** They are two lists of span
   numbers that must agree; a value emitted with no matching rule falls to span 1 with correct HTML,
   correct classes and a green build.
-- **A1 stays load-bearing.** Annotations remain the vocabulary for composition, so the `.mdoc`
+- **The grid-class build check stays needed.** Annotations remain the vocabulary for composition, so the `.mdoc`
   extractor still has grid utilities to find.
 - **`{% gallery %}` is deleted rather than aliased**, and all six files convert in the same commit.
   An alias would mean documenting two names for one thing.

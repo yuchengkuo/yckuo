@@ -15,13 +15,13 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "pnpm selftest && astro build && node scripts/port-guard.mjs",
-    "guard": "node scripts/port-guard.mjs",
+    "build": "pnpm test && astro build && pnpm check",
     "preview": "astro preview",
     "format": "prettier --write . '!content/**'",
     "ratios": "node scripts/aspect-ratios.mjs",
     "resume": "bash scripts/copy-resume.sh",
-    "selftest": "node scripts/converter-selftest.mjs && node scripts/getinfo-selftest.mjs && node scripts/order-selftest.mjs && node scripts/gridspan-selftest.mjs && node scripts/mediaurl-selftest.mjs && node scripts/strip-selftest.mjs"
+    "test": "node --test test/*.test.mjs",
+    "check": "node scripts/check-build.mjs"
   },
   "dependencies": {
     "@astrojs/markdoc": "2.0.6",
@@ -39,7 +39,6 @@
   },
   "devDependencies": {
     "@cld-apis/types": "^0.1.6",
-    "@iconify-json/ri": "^1.2.10",
     "@radix-ui/colors": "^3.0.0",
     "prettier": "^3.8.3",
     "prettier-plugin-astro": "^0.14.1",

@@ -24,10 +24,8 @@ function of the image's own ratio — so the only things that move are the conta
 - **The accepted waste is now 21.5%, not 12.1%.** 0004's own measurement; this decision spends it
   knowingly rather than re-deriving it.
 - **`Grid.astro`'s `.media-grid` rule and its comment** move to `md:start-2 md:span-10`.
-- **`port-guard.mjs` A14's overrun check moves from 8 to 10** — `.span-11` and `.span-12` are now the
-  invalid values on a grid child, not `.span-9` through `.span-12`. The assertion name and its
-  messages are updated to match; the check itself (a `.span-*` above the grid's own width silently
-  clamps instead of erroring) is unchanged.
+- **The build check's overrun limit moves from 8 to 10** (`scripts/check-build.mjs`): a `.span-*` wider
+  than the grid is clamped silently.
 - **`gridSpan.ts`'s docstring names ten columns**, not eight; the bucket thresholds themselves are not
   revisited by this decision.
 - **`content/docs/CONTEXT.md` and this file are the width's only authoritative statements** an author

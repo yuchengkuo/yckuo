@@ -1,14 +1,10 @@
-/*
- * Spans are out of `{% grid %}`'s ten columns. The thresholds are tuned against the corpus,
- * not derived — `docs/adr/0004-derived-grid-spans.md` has the measurements.
- */
+// Columns out of a grid's ten. Thresholds are tuned by eye (docs/adr/0004-derived-grid-spans.md).
+
+// Class prefixes an author uses to place an image by hand (`.span-6`, `.start-2`).
+export const PLACEMENT_PREFIXES = ['span', 'start', 'end'] as const
 
 export type GridSpan = 1 | 2 | 3 | 4
 
-/**
- * `ratio` is width / height. Throws on zero, negative, or non-finite input: there is no
- * fallback span, for the same reason `aspectRatio()` has no fallback ratio.
- */
 export function spanFromRatio(ratio: number): GridSpan {
   if (!Number.isFinite(ratio) || ratio <= 0)
     throw new Error(`spanFromRatio: ratio must be a positive finite number, got ${ratio}`)
@@ -17,4 +13,13 @@ export function spanFromRatio(ratio: number): GridSpan {
   if (ratio >= 0.5) return 3
   if (ratio >= 0.25) return 2
   return 1
+}
+
+// `sizes` for an image, never less than it renders: main.css has 12 columns from 768px in a 1600px
+// body. Without `.span-N` an image is at most the 5-column measure.
+export function imageSizes(className = '') {
+  const span = /(?:^|\s)span-(\d+|full)(?!\S)/.exec(className)?.[1]
+  const columns = span === 'full' ? 12 : Number(span ?? 5)
+  const vw = Math.ceil((columns * 100) / 12)
+  return `(max-width: 767px) 100vw, (min-width: 1600px) ${columns * 128 + 16}px, calc(${vw}vw + 16px)`
 }

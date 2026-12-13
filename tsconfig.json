@@ -8,5 +8,5 @@
     }
   },
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "dist-parity", "node_modules", "content", ".scratch", "wip"]
+  "exclude": ["dist", "node_modules", "content", ".scratch", "wip"]
 }

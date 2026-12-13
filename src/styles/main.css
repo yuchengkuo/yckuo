@@ -1,7 +1,3 @@
-/* * {
-  --uno: 'outline-0.2 outline-green/50 outline-solid';
-} */
-
 /* 
  * Base styles
  */
@@ -45,11 +41,6 @@ div[data-layer] {
     mask: linear-gradient(to bottom, black 20%, transparent);
 
     will-change: backdrop-filter;
-
-    /* Exluding webkit */
-    /* @supports (backdrop-filter: blur(1px)) {
-      --un-backdrop-brightness: brightness(130%);
-    } */
   }
 }
 
@@ -61,23 +52,19 @@ body {
   /* Main grid layouts */
   --uno: 'grid grid-cols-6 md:grid-cols-12 gap-x-4 items-baseline';
 
-  /* Avoid stretching children when page height is not over 100vh.
-     Expressed as content distribution so it holds for any number of children. */
   --uno: 'content-start';
 
   text-rendering: optimizeLegibility;
 }
 
 main {
-  /* Subgrid at every breakpoint — gating this on `md` severs the chain and
-     makes every column placement below it inert on mobile. */
+  /* Subgrid at every breakpoint, or column placement dies on mobile. */
   --uno: 'span-full grid-subgrid mt-20 md:mt-40';
 
   > :not(article) {
     --uno: 'layout-content';
   }
 
-  /* Subgrid */
   > article {
     --uno: 'span-full grid-subgrid';
     --uno: 'children:layout-measure';
@@ -129,11 +116,6 @@ button,
   --uno: 'cursor-pointer border-1 px-1.5 font-mono text-xs uppercase';
 }
 
-.button-primary-large,
-.button-secondary-large {
-  --uno: 'px-2 py-0.5';
-}
-
 .button-primary {
   --uno: 'bg-button-primary border-button-primary text-on-color';
   --uno: 'hover:(bg-button-primary-hover border-transparent)';
@@ -175,7 +157,6 @@ h6 {
   }
 }
 
-/* Link */
 a:not(.reset, .button-primary, .button-secondary) {
   --uno: 'underline underline-neutral decoration-offset-2 decoration-1.5 w-fit';
   --uno: 'hover:(underline-neutral-hover)';

@@ -1,8 +1,4 @@
-/*
- * Prose
- * Add to <article> and .prose
- */
-
+/* Prose: applied to <article> and .prose */
 article,
 .prose {
   /* Reset first child */
@@ -27,12 +23,10 @@ article,
     --uno: 'font-medium bg-selection';
   }
 
-  /* A7. Drawn in CSS: a real `#` child would land in every `getHeadings()` entry. */
   :is(h1, h2, h3, h4, h5, h6) a[data-anchor]::after {
     content: '#';
   }
 
-  /* Heading */
   h1 {
     --uno: 'font-medium mt-20 lt-sm:mt-8';
   }
@@ -89,10 +83,6 @@ article,
   dl {
     --uno: 'font-mono text-xs mt-8 layout-content grid-subgrid';
 
-    /*
-     * Not `space-y-*`: presetWind4 wraps it in `:where()`, which ties the reset at 0-0-0,
-     * and in dev the duplicated `__uno.css` (see `astro.config.mjs`) wins that tie.
-     */
     > :not(:last-child) {
       --uno: 'mb-1.5';
     }
@@ -115,8 +105,7 @@ article,
     --uno: 'mb-10 md:mb-12';
   }
 
-  /* `>` is what keeps `.media-grid` children out: a negative margin there would overlap the
-     neighbouring cell. */
+  /* `>` keeps grid members out: the negative margin would overlap neighbours. */
   > figure {
     --uno: 'mt-4 md:mt-6 -mx-4';
   }
@@ -159,7 +148,6 @@ article,
     --uno: '-mx-2 px-2 right-0 inline-block bg-selection bg-opacity-70';
   }
 
-  /* A8. Shiki emits light-mode font styles as custom properties, not inline styles. */
   span {
     font-style: var(--shiki-light-font-style);
     font-weight: var(--shiki-light-font-weight);
