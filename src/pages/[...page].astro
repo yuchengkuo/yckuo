@@ -1,13 +1,5 @@
 ---
-/*
- * One route for `pages` and `projects`: `entry.id` carries the directory, so a rest
- * parameter needs no per-collection rule.
- *
- * `index` is excluded — it is the homepage, and would otherwise be emitted twice.
- *
- * No wrapper between `<main>` and this output: one that is not itself `grid-subgrid`
- * severs the subgrid chain.
- */
+/* One route for pages and projects; index.astro owns `index`. */
 import { render, type CollectionEntry } from 'astro:content'
 import Base from '../layouts/Base.astro'
 import { getPages, getProjects } from '../lib/collections'
@@ -41,12 +33,7 @@ const { Content } = await render(entry)
     <p class="text-secondary font-mono text-xs mt-1">{entry.data.subtitle}</p>
   </div>
 
-  {
-    /*
-    `@astrojs/markdoc` turns every prop on `<Content />` into a Markdoc variable. Without
-    the spread, `{% $description %}` in `content/now.mdoc` renders empty with a green build.
-  */
-  }
+  {/* Frontmatter as Markdoc variables, or {'{% $description %}'} renders empty. */}
   <Content {...entry.data} />
 
   <p class="mt-20 text-tertiary font-mono text-xs">

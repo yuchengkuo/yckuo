@@ -1,5 +1,4 @@
 ---
-/* Nothing may wrap this page's output — see `Base.astro`. */
 import { getEntry, render } from 'astro:content'
 import Base from '../layouts/Base.astro'
 import ProjectText from '../components/ProjectText.astro'
@@ -30,7 +29,6 @@ const orderedProjects = featuredFirst(projects)
     page && Intro && (
       <Fragment>
         <div class="prose layout-measure">
-          {/* Frontmatter as Markdoc variables — see `[...page].astro`. */}
           <Intro {...page.data} />
         </div>
         <p class="text-tertiary mt-5 font-mono text-xs">
@@ -44,16 +42,13 @@ const orderedProjects = featuredFirst(projects)
   <section id="work">
     <h2>Selected Work</h2>
 
-    {/* Featured work */}
     {featuredWorks.map((work) => <WorkRow work={work} />)}
 
-    {/* Additional work */}
     <p class="span-full text-tertiary my-6 md:(mt-32 mb-12) font-sans text-sm">Additional Works</p>
 
     {additionalWorks.map((work) => <WorkRow work={work} />)}
   </section>
 
-  {/* Projects */}
   <section id="projects">
     <h2>Projects</h2>
 
@@ -68,24 +63,16 @@ const orderedProjects = featuredFirst(projects)
 
   h2 {
     --uno: 'text-4 leading-6 span-full font-medium mb-6 md:mb-12';
-    /* Double-quoted: the utility contains single quotes. */
     --uno: "after:content-['/'] after:ml-2 after:font-mono after:text-xs after:text-tertiary";
   }
 </style>
 
 <style is:global>
-  /*
-   * `is:global` because Markdoc output carries no scoping attribute. It still ships only on
-   * this route, since Astro bundles CSS per page.
-   *
-   * Coupled to the top-level child order: a new section needs its own rung, or it arrives
-   * at delay 0 with the heading.
-   */
+  /* is:global: Markdoc output has no scope attribute. A new top-level section needs its own delay. */
   main {
     --intro-step: 50ms;
   }
 
-  /* Set while `Base.astro` holds the intro; pausing holds the delays too. */
   :root[data-fonts-pending] main {
     --intro-play-state: paused;
   }
@@ -98,7 +85,7 @@ const orderedProjects = featuredFirst(projects)
     animation-play-state: var(--intro-play-state, running);
   }
 
-  /* Its opacity would compound with its animating children's. */
+  /* Or its opacity compounds with its children's. */
   main > .prose {
     animation: none;
   }
@@ -107,7 +94,6 @@ const orderedProjects = featuredFirst(projects)
     animation-delay: 0ms;
   }
 
-  /* Paragraphs past the fourth share its delay. */
   main > .prose > article > :nth-child(1) {
     animation-delay: calc(var(--intro-step) * 1);
   }
@@ -147,8 +133,6 @@ const orderedProjects = featuredFirst(projects)
     }
   }
 
-  /* A `@keyframes` redefined in a matching conditional rule replaces the one above, keeping
-     every delay and duration declared against its name. */
   @media (prefers-reduced-motion: reduce) {
     @keyframes intro-arrive {
       from {

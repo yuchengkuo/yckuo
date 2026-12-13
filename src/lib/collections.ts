@@ -1,11 +1,6 @@
-/*
- * `Array.prototype.sort` is stable, so entries sharing a `published` value keep the
- * loader's order, which is the glob's alphabetical order.
- */
 import { getCollection } from 'astro:content'
 
-/* `published` is optional, so this is reachable, and `WorkRow.astro` relies on undated
-   entries sorting first. */
+// Undated entries sort first.
 const UNPUBLISHED = new Date('2048-01').getTime()
 
 type Dated = { data: { published?: Date } }

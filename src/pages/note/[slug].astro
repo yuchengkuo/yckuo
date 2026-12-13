@@ -1,10 +1,4 @@
 ---
-/*
- * No `featured` filter, unlike `work/[slug].astro`: every note is linked from `/note`.
- *
- * The date sits in the header rather than an "Updated at" trailer. The asymmetry with
- * `[...page].astro` is deliberate.
- */
 import { render, type CollectionEntry } from 'astro:content'
 import Base from '../../layouts/Base.astro'
 import { getNotes } from '../../lib/collections'
@@ -51,6 +45,5 @@ const { Content } = await render(entry)
     </p>
   </div>
 
-  {/* Frontmatter as Markdoc variables — see `[...page].astro`. */}
   <Content {...entry.data} />
 </Base>

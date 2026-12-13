@@ -1,15 +1,6 @@
 /*
- * Two rules for the whole file:
- *
- *   1. Every transform is synchronous. One `async transform` anywhere makes
- *      `getHeadings()` return `[]` for every document. A2 asserts it.
- *
- *   2. `component()` markers are collected only from a `render:` field. A transform that
- *      calls `component()` dies partway through the build on a misleading
- *      `NoMatchingRenderer`, so transforms read the markers back from `config.nodes`.
- *
- * `port-guard.mjs` imports this file directly: anything that can throw here takes the gate
- * down with it.
+ * Transforms must be synchronous, or getHeadings() returns [] for every document.
+ * Call component() only in `render:`; transforms read it back from config.nodes.
  */
 import Markdoc from '@markdoc/markdoc'
 import { defineMarkdocConfig, component } from '@astrojs/markdoc/config'
@@ -17,12 +8,7 @@ import { highlight } from './src/lib/highlighter.ts'
 
 export default defineMarkdocConfig({
   nodes: {
-    // --- heading -------------------------------------------------------------------
-    // No `__collectHeading` or `level` attribute, despite Astro's own heading extension:
-    // Astro adds them only for non-string renders, and on a string tag they ship as HTML
-    // attributes. `collectHeadings` finds string `h1`–`h6` tags without them.
-    //
-    // The anchor has no `#` text child; `prose.css` draws it from `data-anchor` — A7.
+    // prose.css draws the '#'; a text child would end up in the heading's text.
     heading: {
       children: ['inline'],
       attributes: {
@@ -52,15 +38,12 @@ export default defineMarkdocConfig({
       }
     },
 
-    // --- image ---------------------------------------------------------------------
-    // The default schema is spread back in: without its `src`/`alt`/`title`, the
-    // paragraph transform silently drops every caption.
+    // Keep the default schema spread, or captions are silently dropped.
     image: {
       ...Markdoc.nodes.image,
       render: component('./src/components/Img.astro')
     },
 
-    // --- fence ---------------------------------------------------------------------
     fence: {
       render: component('./src/components/CodeBlock.astro'),
       children: ['inline', 'text'],
@@ -83,13 +66,7 @@ export default defineMarkdocConfig({
       }
     },
 
-    // --- paragraph -----------------------------------------------------------------
-    // Turns an image-only paragraph into a figure.
-    //
-    // A leading `/` marks a Cloudinary id, not a root-relative URL; `slashify.mjs` says
-    // why it is there. A bare id is still accepted.
-    //
-    // No ratio here: `Img.astro` resolves it, where a throw cannot take down the gate.
+    // An image-only paragraph becomes a figure. A leading `/` marks a Cloudinary id.
     paragraph: {
       attributes: {
         image_title: { type: String },
@@ -114,8 +91,7 @@ export default defineMarkdocConfig({
 
           if (img.attributes.image_description) description = img.attributes.image_description
 
-          /* `image_isvideo` is forwarded explicitly: outside the image schema,
-             `transformAttributes()` drops it, and every video becomes a broken <img>. */
+          // Forward image_isvideo by hand: transformAttributes() drops it and videos become broken <img>.
           return new Markdoc.Tag(
             config.nodes.image.render,
             {
@@ -137,17 +113,15 @@ export default defineMarkdocConfig({
   },
 
   tags: {
-    // --- deflist -------------------------------------------------------------------
     deflist: {
       render: 'dl',
       children: ['paragraph', 'list'],
       transform(node, config) {
         const children = []
         for (const child of node.children) {
-          /* Term */
           if (child.type === 'paragraph')
             children.push(new Markdoc.Tag('dt', {}, child.transformChildren(config)))
-          /* Definitions — list > item > inline > [what we want] */
+          // Definitions: list > item > inline
           if (child.type === 'list')
             for (const dd of child.children.map((item) => item.transformChildren(config)))
               children.push(new Markdoc.Tag('dd', {}, [...dd]))
@@ -156,9 +130,6 @@ export default defineMarkdocConfig({
       }
     },
 
-    // --- grid ----------------------------------------------------------------------
-    // Members are markdown images, so they arrive as paragraphs. No `gallery` alias —
-    // `docs/adr/0004-derived-grid-spans.md` records why.
     grid: {
       render: component('./src/components/Grid.astro'),
       children: ['paragraph']
@@ -169,8 +140,6 @@ export default defineMarkdocConfig({
       attributes: { title: { type: String } }
     },
 
-    // No attributes schema: the `.class` shorthand yields a Class object, not a string,
-    // and `class` is a Markdoc global attribute anyway.
     span: { render: 'span' }
   }
 })

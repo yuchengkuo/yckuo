@@ -1,192 +1,137 @@
 #!/usr/bin/env node
 /**
- *     pnpm ratios          fetch every id the manifest lacks, drop every id the corpus no
- *                          longer references, write it, report
- *     pnpm ratios --dry    say what it would fetch and drop, touch nothing
+ * Keeps content/aspect-ratios.json: the real size of every Cloudinary asset the content uses,
+ * so each media box is reserved before the file loads (docs/adr/0001-committed-ratio-manifest.md).
  *
- * The dev hook only ever adds: an image cut and pasted back mid-edit must not cost a refetch,
- * and a half-saved file must not be able to drop an entry. Pruning is a deliberate act.
+ *     pnpm ratios          add missing ids, drop unused ones
+ *     pnpm ratios --dry    report only
  *
- * Never runs on a build: Vercel's filesystem is ephemeral, so a manifest generated there
- * could not persist. `docs/adr/0001-committed-ratio-manifest.md` records the reasoning.
+ * `pnpm dev` adds missing ids on start and on save. It never drops any, so a half-finished
+ * edit cannot lose an entry.
  */
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { ROOT, contentRoot, mediaSites } from './corpus.mjs'
-import { getInfoUrl, ratioFromGetInfo } from './getinfo.mjs'
+import { contentRoot, mediaSites } from './content.mjs'
 
-export const MANIFEST_FILE = 'aspect-ratios.json'
-
-export function manifestPath() {
-  return path.join(contentRoot(), MANIFEST_FILE)
+export function getInfoUrl(id, isVideo) {
+  const base = 'https://res.cloudinary.com/yucheng'
+  // A video answers `{}` to a plain fl_getinfo, so ask about its first frame.
+  return isVideo
+    ? `${base}/video/upload/fl_getinfo,so_0/${id}.png`
+    : `${base}/image/upload/fl_getinfo/${id}`
 }
 
-export function readManifest() {
-  const file = manifestPath()
-  if (!fs.existsSync(file)) return {}
-  return JSON.parse(fs.readFileSync(file, 'utf8'))
-}
-
-/* Sorted, so recording an asset is a one-line insertion in the diff. */
-function writeManifest(ratios) {
-  const sorted = Object.fromEntries(
-    Object.keys(ratios)
-      .sort()
-      .map((k) => [k, ratios[k]])
-  )
-  fs.writeFileSync(manifestPath(), JSON.stringify(sorted, null, 2) + '\n')
-}
-
-/**
- * Throws if an id is referenced as both image and video: Cloudinary namespaces ids by
- * resource type, and the flat manifest cannot hold two assets under one key.
- */
-export function corpusIds() {
-  const byId = new Map()
-  for (const site of mediaSites()) {
-    const seen = byId.get(site.id)
-    if (!seen) {
-      byId.set(site.id, { isVideo: site.isVideo, where: [describe(site)] })
-      continue
-    }
-    if (seen.isVideo !== site.isVideo)
-      throw new Error(
-        `'${site.id}' is referenced as both an image and a video (${seen.where[0]}, ${describe(site)}). ` +
-          `Cloudinary namespaces ids by resource type, so these are two different assets sharing one manifest key. ` +
-          `The manifest is flat because nothing had ever collided; this is the case it was left open for.`
-      )
-    seen.where.push(describe(site))
+/** '3840/3112' from a fl_getinfo body. Throws rather than recording a wrong size. */
+export function ratioFromGetInfo(body, id = 'fl_getinfo') {
+  let input
+  try {
+    input = JSON.parse(body).input
+  } catch {
+    throw new Error(`${id}: response is not JSON`)
   }
-  return byId
+  // Only `input` is the asset's size; `output` is the size after transformation.
+  if (![input?.width, input?.height].every((n) => Number.isInteger(n) && n > 0))
+    throw new Error(`${id}: response has no positive input width and height`)
+  return `${input.width}/${input.height}`
 }
 
-const describe = (site) =>
-  `${path.relative(ROOT, site.file)}${site.line ? `:${site.line}` : ` (${site.from})`}`
+/** id -> isVideo. The manifest is flat, so one id cannot be both an image and a video. */
+function contentIds() {
+  const ids = new Map()
+  for (const { id, isVideo } of mediaSites()) {
+    if (ids.has(id) && ids.get(id) !== isVideo)
+      throw new Error(`'${id}' is used as both an image and a video; rename one of the assets`)
+    ids.set(id, isVideo)
+  }
+  return ids
+}
 
-/**
- * Returns a report; never throws for an unreadable asset — that id stays unrecorded, and
- * the build names it when something renders it.
- */
-export async function generateRatios({
-  log = consoleLog,
-  dry = false,
-  prune = false,
-  fetch = globalThis.fetch
-} = {}) {
-  const ids = corpusIds()
-  if (ids.size === 0) return { skipped: 'no content — run `git submodule update --init`' }
+export async function generateRatios({ log = console.log, dry = false, prune = false } = {}) {
+  const ids = contentIds()
+  if (!ids.size) return { added: 0, dropped: 0, failures: ['no content found'] }
 
-  const ratios = readManifest()
+  const file = path.join(contentRoot(), 'aspect-ratios.json')
+  const ratios = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {}
   const missing = [...ids.keys()].filter((id) => !(id in ratios))
-  const unreferenced = Object.keys(ratios).filter((id) => !ids.has(id))
-
-  if (prune)
-    for (const id of unreferenced) {
-      log.info(`  ${dry ? 'would drop' : 'dropped'} ${id}`)
-      if (!dry) delete ratios[id]
-    }
-
+  const unused = prune ? Object.keys(ratios).filter((id) => !ids.has(id)) : []
   const failures = []
+  let added = 0
+
+  for (const id of unused) {
+    log(`  ${dry ? 'would drop' : 'dropped'} ${id}`)
+    if (!dry) delete ratios[id]
+  }
   for (const id of missing) {
-    const url = getInfoUrl(id, ids.get(id).isVideo)
     if (dry) {
-      log.info(`  would fetch ${id} <- ${url}`)
+      log(`  would fetch ${id}`)
       continue
     }
     try {
-      const response = await fetch(url)
+      const response = await fetch(getInfoUrl(id, ids.get(id)))
       ratios[id] = ratioFromGetInfo(await response.text(), id)
-      log.info(`  ${id} ${ratios[id]}`)
+      log(`  ${id} ${ratios[id]}`)
+      added++
     } catch (err) {
-      failures.push(`${id}: ${err.message}`)
+      failures.push(err.message)
     }
   }
 
-  const added = dry ? 0 : missing.length - failures.length
-  const dropped = dry || !prune ? 0 : unreferenced.length
-
-  /* No write when nothing changed: regenerating an up-to-date manifest must produce no
-     diff at all, not an identical file with a new mtime. */
-  if (added || dropped) writeManifest(ratios)
-
-  return {
-    total: ids.size,
-    recorded: Object.keys(ratios).length,
-    added,
-    dropped,
-    missing: missing.length,
-    unreferenced: unreferenced.length - dropped,
-    failures
+  const dropped = dry ? 0 : unused.length
+  // Sorted so a new asset is a one-line diff; untouched when nothing changed.
+  if (added || dropped) {
+    const sorted = Object.keys(ratios)
+      .sort()
+      .map((id) => [id, ratios[id]])
+    fs.writeFileSync(file, JSON.stringify(Object.fromEntries(sorted), null, 2) + '\n')
   }
+  return { added, dropped, failures }
 }
 
-/**
- * Dev only. Runs once at startup for ids added while the server was off, then on every
- * `.mdoc` save for ids added while it is up. Runs never overlap — two would each read the
- * manifest and the second write would lose the first's entries — and saves landing during a
- * run collapse into one rerun. Failures are not remembered: a typo'd id is retried on every
- * save until it is fixed.
- */
+/** Astro integration, dev only. */
 export function aspectRatios() {
   let logger
-  let running = null
+  let running = false
   let again = false
 
+  // One run at a time: two writers would lose each other's entries.
   async function refresh() {
     if (running) return void (again = true)
-    running = (async () => {
+    running = true
+    try {
       do {
         again = false
-        const report = await generateRatios({ log: logger })
-        if (report.skipped) return
-        if (report.added) logger.info(`recorded ${report.added} new aspect ratio(s)`)
-        for (const f of report.failures) logger.error(f)
+        const { failures } = await generateRatios({ log: (m) => logger.info(m) })
+        for (const failure of failures) logger.error(failure)
       } while (again)
-    })()
-    try {
-      await running
     } finally {
-      running = null
+      running = false
     }
   }
 
   return {
     name: 'aspect-ratios',
     hooks: {
-      'astro:config:setup': async ({ command, logger: l }) => {
-        if (command !== 'dev') return
-        logger = l
+      'astro:config:setup': async (options) => {
+        if (options.command !== 'dev') return
+        logger = options.logger
         await refresh()
       },
       'astro:server:setup': ({ server }) => {
-        const root = contentRoot() + path.sep
-        const onFile = (file) => {
-          if (!file.startsWith(root) || !file.endsWith('.mdoc')) return
-          /* A half-typed edit can throw; unhandled, that kills the process. */
-          refresh().catch((err) => logger.error(err.message))
+        const onSave = (file) => {
+          if (file.startsWith(contentRoot() + path.sep) && file.endsWith('.mdoc'))
+            refresh().catch((err) => logger.error(err.message))
         }
-        server.watcher.on('add', onFile)
-        server.watcher.on('change', onFile)
+        server.watcher.on('add', onSave)
+        server.watcher.on('change', onSave)
       }
     }
   }
 }
 
-const consoleLog = { info: console.log, warn: console.warn, error: console.error }
-
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const dry = process.argv.includes('--dry')
-  const report = await generateRatios({ dry, prune: true })
-  if (report.skipped) {
-    console.log(`aspect-ratios: skipped — ${report.skipped}`)
-    process.exit(0)
-  }
-  console.log(
-    `aspect-ratios: ${report.recorded} recorded for ${report.total} corpus id(s)` +
-      `, ${report.added} added, ${report.dropped} dropped` +
-      (report.unreferenced ? `, ${report.unreferenced} no longer referenced` : '')
-  )
-  for (const f of report.failures) console.error(`  refused ${f}`)
+  const report = await generateRatios({ dry: process.argv.includes('--dry'), prune: true })
+  console.log(`aspect-ratios: ${report.added} added, ${report.dropped} dropped`)
+  for (const failure of report.failures) console.error(`  failed ${failure}`)
   process.exit(report.failures.length ? 1 : 0)
 }

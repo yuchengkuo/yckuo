@@ -1,10 +1,5 @@
-/*
- * Parses the rendered markup of `Image.svelte` and `Video.svelte`. Change either one's
- * `figure > div > img|video` shape or figcaption order and the lightbox breaks with a green
- * build.
- */
+// Reads the markup of Image.svelte and Video.svelte: keep their figure > div > img|video shape.
 
-/* The box A12 counts. `main` keeps the lightbox's own box, outside it, from matching. */
 export const MEDIA_BOX = 'main figure > div'
 
 interface Base {
@@ -20,7 +15,6 @@ export type LightboxItem =
   | (Base & { kind: 'image'; src: string; srcset?: string })
   | (Base & { kind: 'video'; src: string; poster?: string })
 
-/* In document order, which puts a work's `thumbnail` first. */
 export function collectMedia(root: ParentNode = document): LightboxItem[] {
   const items: LightboxItem[] = []
 
@@ -28,7 +22,7 @@ export function collectMedia(root: ParentNode = document): LightboxItem[] {
     const [width, height] = box.style.aspectRatio.split('/').map(Number)
     if (!(width > 0 && height > 0)) continue
 
-    /* `[→]`, then the caption, then the optional description. */
+    // Caption children: '[→]', title, optional description.
     const caption = box.parentElement?.querySelector(':scope > figcaption')
     const text = (el?: Element | null) => el?.textContent?.trim() || undefined
     const base = {

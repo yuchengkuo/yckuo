@@ -1,11 +1,6 @@
 /*
- * Generated at build, not shipped from `public/`, so the cache name is a build constant. A
- * worker script re-runs on every worker startup (idle workers stop after ~30s), so a name
- * computed there — `Date.now()` — orphans the precache on the first restart. The name
- * hashes the precached bytes; a new name is what makes `activate` drop the old cache.
- *
- * `ASSETS` entries are matched against the percent-encoded `URL.pathname`: bracketed
- * names are written encoded, as their preloads in `Base.astro` are, or never match.
+ * Built, not static: idle workers restart, so the cache name must be a build-time hash of the assets.
+ * ASSETS are percent-encoded to match URL.pathname.
  */
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -23,8 +18,6 @@ const ASSETS = [
   '/favicons/favicon.ico'
 ]
 
-/* `process.cwd()`: the build runs this file from a bundle elsewhere, so `import.meta.url`
-   is wrong. A missing asset fails the build here rather than the install. */
 const hash = createHash('sha256')
 for (const asset of ASSETS) {
   hash.update(readFileSync(join(process.cwd(), 'public', decodeURIComponent(asset))))
@@ -79,8 +72,6 @@ self.addEventListener('fetch', (event) => {
     try {
       const response = await fetch(event.request)
 
-      // if we're offline, fetch can return a value that is not a Response
-      // instead of throwing - and we can't pass this non-Response to respondWith
       if (!(response instanceof Response)) {
         throw new Error('invalid response from fetch')
       }
