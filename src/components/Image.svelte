@@ -1,11 +1,12 @@
 <script lang="ts">
   import { getImgProps } from '$lib/media/cloudinary'
+  import { imageSizes } from '$lib/media/gridSpan'
 
   interface Props {
     id: string // Cloudinary id
     alt?: string
     widths?: number[]
-    sizes?: string[] | string
+    sizes?: string
     aspectRatio: string
     title?: string
     description?: string
@@ -18,7 +19,7 @@
     id,
     alt = '',
     widths,
-    sizes = ['(max-width:896px) 100vw', '(max-width:1620px) 80vw', '1920px'],
+    sizes = imageSizes(),
     aspectRatio,
     title,
     description,
@@ -36,7 +37,7 @@
       src={image.src}
       {alt}
       srcset={image.srcset}
-      sizes={Array.isArray(sizes) ? sizes.join(', ') : sizes}
+      sizes={priority ? sizes : `auto, ${sizes}`}
       loading={priority ? 'eager' : 'lazy'}
       fetchpriority={priority ? 'high' : undefined}
       data-loaded={priority ? '' : undefined}

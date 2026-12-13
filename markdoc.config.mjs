@@ -74,8 +74,16 @@ export default defineMarkdocConfig({
         image_isvideo: { type: Boolean }
       },
       transform(node, config) {
-        const img = node.children[0]?.children[0]
+        const [img, ...rest] = node.children[0]?.children ?? []
         if (img?.type === 'image') {
+          // The figure replaces the whole paragraph, so anything else in it would vanish.
+          const isBlank = (n) =>
+            n.type === 'comment' || (n.type === 'text' && !n.attributes.content.trim())
+          if (!rest.every(isBlank))
+            throw new Error(
+              `the image '${img.attributes.src}' must be alone in its paragraph, or the rest is lost`
+            )
+
           img.attributes = { ...img.attributes, ...node.attributes }
 
           let description = ''

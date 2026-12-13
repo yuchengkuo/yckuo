@@ -7,8 +7,11 @@ if [ -z "$GITHUB_TOKEN" ]; then
   exit 1
 fi
 
-git config --global url."https://${GITHUB_TOKEN}@github.com/".insteadOf "https://github.com/"
-git submodule update --init --recursive
+# -c keeps the token out of the git config on disk.
+git -c url."https://${GITHUB_TOKEN}@github.com/".insteadOf="https://github.com/" \
+  submodule update --init --recursive
+# Dependencies run their own scripts during install.
+unset GITHUB_TOKEN
 
 if [ -z "$(ls -A content 2>/dev/null)" ]; then
   echo "Error: the content submodule is empty" >&2

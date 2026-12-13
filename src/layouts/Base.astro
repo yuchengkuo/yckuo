@@ -37,6 +37,7 @@ const { navigation, contact } = await getNavigation()
     <!-- Favicons -->
     <link rel="icon" href="/favicons/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicons/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/favicons/apple-touch-icon.png" />
     <link rel="manifest" href="/favicons/manifest.json" />
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
@@ -157,6 +158,18 @@ const { navigation, contact } = await getNavigation()
           poster.src = video.poster
         }
       }
+
+      // Page videos play only on screen. With reduced motion they stay posters; the lightbox plays them.
+      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+      const onScreen = new IntersectionObserver((entries) => {
+        for (const { target, isIntersecting } of entries) {
+          const video = target as HTMLVideoElement
+          if (isIntersecting && !reducedMotion.matches) video.play().catch(() => {})
+          else video.pause()
+        }
+      })
+      for (const video of document.querySelectorAll<HTMLVideoElement>('main video'))
+        onScreen.observe(video)
     </script>
 
     <script>

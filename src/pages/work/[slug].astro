@@ -6,6 +6,7 @@ import { getWorks } from '../../lib/collections'
 import { formatDate, featuredFirst } from '../../lib/util'
 import Image from '../../components/Image.svelte'
 import { aspectRatio } from '$lib/media/aspectRatio'
+import { imageSizes } from '$lib/media/gridSpan'
 
 export async function getStaticPaths() {
   const works = featuredFirst(await getWorks())
@@ -52,6 +53,7 @@ const metaEntries = Object.entries(entry.data.meta ?? {})
         id={entry.data.thumbnail}
         aspectRatio={aspectRatio(entry.data.thumbnail)}
         priority
+        sizes={imageSizes('span-6')}
         class="-mx-4 mb-12 rounded"
       />
     )

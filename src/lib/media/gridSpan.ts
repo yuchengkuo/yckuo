@@ -14,3 +14,12 @@ export function spanFromRatio(ratio: number): GridSpan {
   if (ratio >= 0.25) return 2
   return 1
 }
+
+// `sizes` for an image, never less than it renders: main.css has 12 columns from 768px in a 1600px
+// body. Without `.span-N` an image is at most the 5-column measure.
+export function imageSizes(className = '') {
+  const span = /(?:^|\s)span-(\d+|full)(?!\S)/.exec(className)?.[1]
+  const columns = span === 'full' ? 12 : Number(span ?? 5)
+  const vw = Math.ceil((columns * 100) / 12)
+  return `(max-width: 767px) 100vw, (min-width: 1600px) ${columns * 128 + 16}px, calc(${vw}vw + 16px)`
+}

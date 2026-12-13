@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { getImgProps, getVideoProps, DEFAULT_WIDTHS } from '../src/lib/media/cloudinary.ts'
-import { spanFromRatio } from '../src/lib/media/gridSpan.ts'
+import { imageSizes, spanFromRatio } from '../src/lib/media/gridSpan.ts'
 import { strip } from '../src/lib/media/strip.ts'
 import { featuredFirst } from '../src/lib/util.ts'
 import { ratioFromGetInfo } from '../scripts/aspect-ratios.mjs'
@@ -10,9 +10,9 @@ const CDN = 'https://res.cloudinary.com/yucheng'
 
 // Exact URLs: a lost or extra transformation looks fine on screen but changes what is downloaded.
 describe('Cloudinary URLs', () => {
-  const image = (width) => `${CDN}/image/upload/w_${width},q_auto,f_auto/work/x`
+  const image = (width) => `${CDN}/image/upload/c_limit,w_${width},q_auto,f_auto/work/x`
 
-  test('images offer five widths, each URL matching its label, with no dpr', () => {
+  test('images offer five widths without upscaling, each URL matching its label, with no dpr', () => {
     const { src, srcset } = getImgProps('work/x')
     assert.deepEqual(DEFAULT_WIDTHS, [400, 840, 1100, 1650, 2100])
     assert.equal(src, image(1218))
@@ -67,6 +67,34 @@ describe('Grid widths: taller media take fewer columns', () => {
     for (const ratio of [0, -0.8, NaN, Infinity, -Infinity])
       assert.throws(() => spanFromRatio(ratio))
   })
+})
+
+describe('Image sizes (too small a guess looks blurry)', () => {
+  // main.css: 16px gaps, 40px side padding, a 1600px body, and figures bleeding 16px each side.
+  const rendered = (columns, viewport) => {
+    const column = (Math.min(viewport, 1600) - 80 - 11 * 16) / 12
+    return columns * column + (columns - 1) * 16 + 32
+  }
+  const asked = (sizes, viewport) => {
+    const [, wide, fluid] = sizes.split(', ')
+    if (viewport >= 1600) return Number(/(\d+)px$/.exec(wide)[1])
+    const [, vw, px] = /calc\((\d+)vw \+ (\d+)px\)/.exec(fluid)
+    return (viewport * vw) / 100 + Number(px)
+  }
+
+  for (const [className, columns] of [
+    [undefined, 5],
+    ['start-8', 5],
+    ['span-2', 2],
+    ['start-1 span-8', 8],
+    ['span-full', 12]
+  ])
+    test(`"${className ?? ''}" asks for at least the ${columns} columns it can fill`, () => {
+      for (const viewport of [768, 1024, 1440, 1599, 1600, 2560]) {
+        const extra = asked(imageSizes(className), viewport) - rendered(columns, viewport)
+        assert.ok(extra >= 0 && extra < 80, `${viewport}px: ${extra}px over`)
+      }
+    })
 })
 
 describe('Homepage strip', () => {

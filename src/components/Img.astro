@@ -3,7 +3,7 @@
 import Image from './Image.svelte'
 import Video from './Video.svelte'
 import { aspectRatio } from '../lib/media/aspectRatio'
-import { PLACEMENT_PREFIXES, spanFromRatio } from '../lib/media/gridSpan'
+import { imageSizes, PLACEMENT_PREFIXES, spanFromRatio } from '../lib/media/gridSpan'
 
 const { class: className, image_isvideo, id, ...rest } = Astro.props
 const ratio = aspectRatio(id)
@@ -19,6 +19,13 @@ const dataSpan = isPlaced ? undefined : spanFromRatio(width / height)
   image_isvideo ? (
     <Video class={className} id={id} aspectRatio={ratio} data-span={dataSpan} {...rest} />
   ) : (
-    <Image class={className} id={id} aspectRatio={ratio} data-span={dataSpan} {...rest} />
+    <Image
+      class={className}
+      id={id}
+      aspectRatio={ratio}
+      sizes={imageSizes(className)}
+      data-span={dataSpan}
+      {...rest}
+    />
   )
 }

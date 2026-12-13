@@ -25,11 +25,19 @@ export function scanLines(text: string, onLine?: (line: string, index: number) =
 const IMAGE =
   /(?<!\\)!\[(?:\\.|[^\[\]\\]|\[(?:\\.|[^\[\]\\]|\[(?:\\.|[^\[\]\\])*\])*\])*\]\(([^\s)]*)/g
 
-/** Every `![alt](src)` outside code, with its 1-based line number. */
+// Code spans match first, so a `<!--` written as code opens nothing.
+const COMMENT = /(`[^`\n]*`)|<!--[\s\S]*?-->/g
+
+/** Every `![alt](src)` outside code and comments, with its 1-based line number. */
 export function findImages(text: string) {
-  const images: { src: string; line: number }[] = []
-  scanLines(text, (line, index) => {
-    for (const [, src] of line.matchAll(IMAGE)) images.push({ src, line: index + 1 })
-  })
-  return images
+  const lines = text.split('\n').map(() => '')
+  scanLines(text, (line, index) => (lines[index] = line))
+  // Markdoc drops comments, so these are not on the page. Their newlines stay, to keep line numbers.
+  return lines
+    .join('\n')
+    .replace(COMMENT, (match, code) => code ?? match.replace(/[^\n]/g, ''))
+    .split('\n')
+    .flatMap((line, index) =>
+      [...line.matchAll(IMAGE)].map(([, src]) => ({ src, line: index + 1 }))
+    )
 }

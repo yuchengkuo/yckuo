@@ -29,10 +29,10 @@
 <figure class={classname} {...rest}>
   <div style="aspect-ratio: {aspectRatio}">
     <video
-      autoplay
       muted
       loop
       playsinline
+      preload="none"
       disablepictureinpicture={false}
       poster={video.poster}
       aria-label={alt || undefined}

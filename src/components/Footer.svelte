@@ -10,7 +10,7 @@
   let now = $state(time())
 
   onMount(() => {
-    const timer = setInterval(() => (now = time()), 10)
+    const timer = setInterval(() => (now = time()), 1000)
     return () => clearInterval(timer)
   })
 </script>

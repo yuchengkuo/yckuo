@@ -11,14 +11,14 @@ const VIDEO_WIDTH_CAP = 1200
 export function getImgProps(id: string, widths: number[] = DEFAULT_WIDTHS) {
   const at = (width: number) =>
     buildImageUrl(id, {
-      transformations: { quality: 'auto', format: 'auto', resize: { width } }
+      // `limit`, so a source narrower than `width` is never upscaled.
+      transformations: { quality: 'auto', format: 'auto', resize: { type: 'limit', width } }
     })
   const average = Math.ceil(widths.reduce((a, b) => a + b) / widths.length)
   return { src: at(average), srcset: widths.map((w) => `${at(w)} ${w}w`).join(', ') }
 }
 
 export function getVideoProps(id: string, transformations: TransformerOption = {}) {
-  // `limit`, so a source narrower than the cap is never upscaled.
   const resize = { type: 'limit' as const, width: VIDEO_WIDTH_CAP, ...transformations.resize }
   return {
     src: buildVideoUrl(id, {
