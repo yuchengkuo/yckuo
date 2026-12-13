@@ -68,6 +68,11 @@ const HEIGHT = 96
   .strip-scroll > :global(figure > div) {
     --uno: 'h-full';
   }
+  /* WebKit widens a figure to its media's own width: 300px for a lazy img, the poster's for video. */
+  .strip-scroll :global(:is(img, video)) {
+    contain: size;
+    contain-intrinsic-size: none;
+  }
 
   .strip {
     --edge-start: 2rem;
