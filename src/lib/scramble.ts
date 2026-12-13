@@ -5,9 +5,8 @@ const FRAME_MS = 1000 / 9
 const randomInt = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min
 
 export function scramble(node: HTMLElement) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const text = node.textContent ?? ''
-  // About 2 in 11 characters glitch. Known quirk: reduced motion only halves that.
-  const threshold = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 10 : 9
   let frames: number[] = []
   let last = 0
   let raf = 0
@@ -26,9 +25,8 @@ export function scramble(node: HTMLElement) {
 
   function play() {
     if (raf) return
-    frames = [...text].map((char) =>
-      char !== ' ' && randomInt(0, 10) >= threshold ? randomInt(3, 5) : 0
-    )
+    // About 2 in 11 characters glitch.
+    frames = [...text].map((char) => (char !== ' ' && randomInt(0, 10) >= 9 ? randomInt(3, 5) : 0))
     raf = requestAnimationFrame(draw)
   }
 

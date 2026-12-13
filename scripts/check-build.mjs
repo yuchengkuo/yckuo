@@ -14,7 +14,6 @@ import { ROOT, walk, collectionGlobs, collectionFiles, filesFor } from './conten
 import { mediaSites, stripSites } from './content.mjs'
 import { scanLines } from '../src/lib/media/markdown.ts'
 import { PLACEMENT_PREFIXES } from '../src/lib/media/gridSpan.ts'
-import { LOADED_LANGUAGES } from '../src/lib/highlighter.ts'
 
 const DIST = path.join(ROOT, 'dist')
 const read = (file) => fs.readFileSync(file, 'utf8')
@@ -83,11 +82,6 @@ check(
     const { parseFrontmatter } = await import(
       pathToFileURL(fromMarkdoc.resolve('@astrojs/internal-helpers/frontmatter')).href
     )
-    const headingsIn = (text) => {
-      let count = 0
-      scanLines(text, (line) => /^#{1,6}\s+\S/.test(line) && count++)
-      return count
-    }
     const tokenizer = new Markdoc.Tokenizer({ allowComments: true })
     const lost = []
     let total = 0
@@ -95,7 +89,8 @@ check(
       const parsed = parseFrontmatter(text, { frontmatter: 'empty-with-lines' })
       const ast = Markdoc.parse(tokenizer.tokenize(parsed.content))
       const headings = createGetHeadings(JSON.stringify(ast), config, {})()
-      const written = headingsIn(parsed.content)
+      // From the parsed tree, which no transform touches and which skips commented-out ones.
+      const written = [...ast.walk()].filter((node) => node.type === 'heading').length
       total += headings.length
       if (headings.length !== written) lost.push(`${file}: ${headings.length} of ${written}`)
       if (headings.some((h) => h.text.includes('#'))) lost.push(`${file}: '#' in heading text`)
@@ -111,20 +106,12 @@ check(
 )
 
 check(
-  'Every code block gets highlighted',
-  'A language Shiki was not loaded with renders as plain text.',
+  'Every code block is closed',
+  'An unclosed fence turns the rest of the page into code, without an error.',
   () => {
-    const languages = new Set()
-    for (const { file, text } of content) {
-      const closed = scanLines(text, undefined, (language) => languages.add(language))
-      assert(closed, `unterminated code fence in ${file}`)
-    }
-    none(
-      [...languages].filter((l) => l !== 'text' && !LOADED_LANGUAGES.includes(l)),
-      'language(s) not loaded',
-      'Import them in src/lib/highlighter.ts.'
-    )
-    return [...languages].join(', ')
+    const open = content.filter(({ text }) => !scanLines(text)).map(({ file }) => file)
+    none(open, 'file(s) with an unclosed code fence', 'Close the ``` or ~~~ fence.')
+    return `${content.length} content files`
   }
 )
 
@@ -179,7 +166,7 @@ check(
 
 check(
   'Each font is declared once and has a font file',
-  'A second declaration wins in dev only and shows the fallback font.',
+  'A second declaration or a missing file shows the fallback font.',
   async () => {
     const { theme } = (await load('uno.config.ts')).default
     const plain = (s) =>
@@ -187,6 +174,7 @@ check(
         .replace(/["']/g, '')
         .replace(/\s*,\s*/g, ',')
         .trim()
+    const faces = css.match(/@font-face\s*\{[^}]*\}/g) ?? []
     for (const [slot, stack] of Object.entries(theme.font)) {
       const declared = [...css.matchAll(new RegExp(`--font-${slot}\\s*:\\s*([^;}]+)`, 'g'))]
       assert.equal(
@@ -197,10 +185,17 @@ check(
       assert.equal(plain(declared[0][1]), plain(stack), `--font-${slot} differs from uno.config.ts`)
       const family = plain(stack).split(',')[0]
       assert(
-        new RegExp(`font-family:\\s*["']?${family}["']?`, 'i').test(css),
+        faces.some((face) => new RegExp(`font-family:\\s*["']?${family}["']?`, 'i').test(face)),
         `no @font-face for '${family}'. Add one in src/styles/theme.css.`
       )
     }
+    none(
+      faces
+        .flatMap((face) => [...face.matchAll(/url\(["']?(\/[^)"']+)/g)].map((m) => m[1]))
+        .filter((url) => !fs.existsSync(path.join(DIST, decodeURIComponent(url)))),
+      'font file(s) missing from dist/',
+      'Fix the url() in src/styles/theme.css or add the file to public/fonts/.'
+    )
     return Object.keys(theme.font).join(', ')
   }
 )

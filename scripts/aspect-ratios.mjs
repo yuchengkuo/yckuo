@@ -23,16 +23,16 @@ export function getInfoUrl(id, isVideo) {
 }
 
 /** '3840/3112' from a fl_getinfo body. Throws rather than recording a wrong size. */
-export function ratioFromGetInfo(body, id = 'fl_getinfo') {
+export function ratioFromGetInfo(body) {
   let input
   try {
     input = JSON.parse(body).input
   } catch {
-    throw new Error(`${id}: response is not JSON`)
+    throw new Error('response is not JSON')
   }
   // Only `input` is the asset's size; `output` is the size after transformation.
   if (![input?.width, input?.height].every((n) => Number.isInteger(n) && n > 0))
-    throw new Error(`${id}: response has no positive input width and height`)
+    throw new Error('response has no positive input width and height')
   return `${input.width}/${input.height}`
 }
 
@@ -69,11 +69,11 @@ export async function generateRatios({ log = console.log, dry = false, prune = f
     }
     try {
       const response = await fetch(getInfoUrl(id, ids.get(id)))
-      ratios[id] = ratioFromGetInfo(await response.text(), id)
+      ratios[id] = ratioFromGetInfo(await response.text())
       log(`  ${id} ${ratios[id]}`)
       added++
     } catch (err) {
-      failures.push(err.message)
+      failures.push(`${id}: ${err.message}`)
     }
   }
 

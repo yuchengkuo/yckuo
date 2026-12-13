@@ -24,9 +24,7 @@ export const highlighter = createHighlighterCoreSync({
   engine: createJavaScriptRegexEngine()
 })
 
-export const LOADED_LANGUAGES = highlighter.getLoadedLanguages()
-
-const LOADED = new Set(LOADED_LANGUAGES)
+const LOADED = new Set(highlighter.getLoadedLanguages())
 
 export function highlight(code: string, lang: string) {
   if (lang !== 'text' && !LOADED.has(lang))
